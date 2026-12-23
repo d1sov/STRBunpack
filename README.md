@@ -53,7 +53,7 @@ Use `--self-contained true` if the target machine has no runtime installed.
 
 ```
 STRBunpack probe   <file.pak> [offset]      — diagnostics, hex dump
-STRBunpack list    <file.pak> [-f mask]     — file list with sizes
+STRBunpack list    <file.pak> [-f mask] [--json]    — file list with sizes
 STRBunpack meta    <file.pak>               — metadata as JSON
 STRBunpack extract <file.pak> [-o dir] [-f mask]
 ```
@@ -180,7 +180,6 @@ Inspect bytes with `STRBunpack probe <file.pak>`. Visual Studio has a Binary Edi
 ## Roadmap
 
 - [ ] `verify` command — coverage/integrity check without writing to disk
-- [ ] `list --json` for scripting
 - [ ] Parallel file writes
 - [ ] Tests on synthetic paks
 

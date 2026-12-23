@@ -53,7 +53,7 @@ dotnet publish STRBunpack/STRBunpack.csproj -c Release -r win-x64 -p:PublishSing
 
 ```
 STRBunpack probe   <файл.pak> [смещение]     — диагностика, hex-дамп
-STRBunpack list    <файл.pak> [-f маска]     — список файлов и размеры
+STRBunpack list    <файл.pak> [-f маска] [--json]    — список файлов и размеры
 STRBunpack meta    <файл.pak>                — метаданные в JSON
 STRBunpack extract <файл.pak> [-o папка] [-f маска]
 ```
@@ -180,7 +180,6 @@ STRBunpack/
 ## Планы
 
 - [ ] Команда `verify` — проверка покрытия и целостности без записи на диск
-- [ ] `list --json` для скриптов
 - [ ] Параллельная запись файлов
 - [ ] Тесты на синтетических паках
 

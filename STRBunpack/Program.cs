@@ -10,6 +10,13 @@ public readonly record struct PakEntry(string Path, ulong Offset, ulong Length);
 
 internal static class Program
 {
+    private static readonly JsonSerializerOptions JsonMachine = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,      // Path → path
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping    // кириллица читаемо, а не \u0420
+    };
+
+    private static bool HasFlag(string[] a, string f) => Array.IndexOf(a, f) >= 0;
     private static int Main(string[] args)
     {
         if (args.Length < 2) { Usage(); return 1; }
@@ -43,7 +50,26 @@ internal static class Program
                 case "list":
                     {
                         var m = Matcher(Option(args, "-f"));
-                        foreach (var e in pak.Entries.Where(e => m(e.Path)))
+                        var matched = pak.Entries.Where(e => m(e.Path)).ToList();
+
+                        if (HasFlag(args, "--json"))
+                        {
+                            Console.OutputEncoding = Encoding.UTF8;
+                            Console.WriteLine(JsonSerializer.Serialize(new
+                            {
+                                file = Path.GetFileName(path),
+                                fileSize = pak.FileSize,
+                                indexOffset = pak.IndexOffset,
+                                byteOrder = pak.BigEndian ? "BE" : "LE",
+                                dialect = pak.Dialect,
+                                total = pak.Entries.Count,
+                                matched = matched.Count,
+                                entries = matched
+                            }, JsonMachine));
+                            return 0;
+                        }
+
+                        foreach (var e in matched)
                             Console.WriteLine($"{e.Length,12}  {e.Path}");
                         return 0;
                     }
@@ -120,8 +146,8 @@ internal static class Program
     { int i = Array.IndexOf(a, k); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
 
     private static void Usage() => Console.WriteLine("""
-        STRBunpack probe   <file.pak> [offset]   — diagnostics (hex-dump)
-        STRBunpack list    <file.pak> [-f mask]
+        STRBunpack probe   <file.pak> [offset] — diagnostics (hex-dump)
+        STRBunpack list    <file.pak> [-f mask] [--json] 
         STRBunpack meta    <file.pak>
         STRBunpack extract <file.pak> [-o dir] [-f mask]
         """);
