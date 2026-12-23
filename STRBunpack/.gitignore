@@ -1,0 +1,10 @@
+﻿bin/
+obj/
+publish/
+*.user
+.vs/
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+*_extracted/
+*.pak
