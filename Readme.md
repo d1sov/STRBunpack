@@ -4,9 +4,8 @@
 Один файл на C#, без внешних зависимостей, без установленной игры. Работает и с `packed.pak` базовой игры, и с `contents.pak` модов из Steam Workshop.
 
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
-![C#](https://img.shields.io/badge/C%23-12-239120?logo=csharp&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-green)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
+![License](https://img.shields.io/github/license/d1sov/STRBunpack)
+![Release](https://img.shields.io/github/v/release/d1sov/STRBunpack)
 
 > `.pak` в Starbound — это **контейнер, а не архив**: файлы внутри лежат без сжатия.  
 > Извлечение = копирование нужного диапазона байтов, никакой распаковки не требуется.
@@ -36,7 +35,7 @@
 ```pwsh
 git clone https://github.com/d1sov/STRBunpack.git
 cd STRBunpack
-dotnet publish -c Release -r win-x64 -p:PublishSingleFile=true --self-contained false
+dotnet publish STRBunpack/STRBunpack.csproj -c Release -r win-x64 -p:PublishSingleFile=true --self-contained false
 ```
 
 Готовый exe: `bin/Release/net10.0/win-x64/publish/STRBunpack.exe`
@@ -60,7 +59,9 @@ STRBunpack extract <файл.pak> [-o папка] [-f маска]
 | `-o <папка>` | Куда распаковывать. По умолчанию: `<имя пака>_extracted` рядом с паком |
 | `-f <маска>` | Фильтр: `*.png`, `/items/*.patch`, `*weapon*`. Без `*`/`?` — поиск подстроки. Регистр не важен |
 
-Коды возврата: `0` — успех, `1` — неверные аргументы, `2` — ошибка чтения/формата.
+Коды возврата: `0` — успех, `1` — неверные аргументы, `2` — фатальная ошибка
+(не PAK, битый индекс, нет доступа), `3` — частичный успех: пак прочитан,
+но часть файлов не записана (список — в stderr).
 
 ### Примеры
 
@@ -270,11 +271,14 @@ count × { bare-string key ; typed Variant value }
 
 ```
 STRBunpack/
-├─ Program.cs        весь код: CLI, PakReader, Buf, валидация, санитизация путей
-├─ STRBunpack.csproj
-├─ README.md
-├─ LICENSE
-└─ .gitignore
+├─ .gitattributes
+├─ .gitignore
+├─ LICENSE.txt
+├─ Readme.md
+├─ STRBunpack.slnx
+└─ STRBunpack/
+   ├─ Program.cs        весь код
+   └─ STRBunpack.csproj
 ```
 
 `STRBunpack.csproj`:
@@ -293,7 +297,6 @@ STRBunpack/
 </Project>
 ```
 
-Разработка в VS Code: расширения **C# Dev Kit** и **Hex Editor** (`ms-vscode.hexeditor`) — второе удобно для ручной проверки байтов вместе с `probe`.
 
 ---
 
