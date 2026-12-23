@@ -19,8 +19,8 @@ internal static class Program
         try
         {
             using var pak = new PakReader(path);
-            Console.Error.WriteLine($"[{pak.Magic}] {pak.FileSize:N0} байт | индекс @ {pak.IndexOffset:N0} | u64={(pak.BigEndian ? "BE" : "LE")}");
-            Console.Error.WriteLine($"диалект: {pak.Dialect} | записей: {pak.Entries.Count}");
+            Console.Error.WriteLine($"[{pak.Magic}] {pak.FileSize:N0} byte | index @ {pak.IndexOffset:N0} | u64={(pak.BigEndian ? "BE" : "LE")}");
+            Console.Error.WriteLine($"dialect: {pak.Dialect} | entries: {pak.Entries.Count}");
 
             switch (cmd)
             {
@@ -57,7 +57,7 @@ internal static class Program
                 default: Usage(); return 1;
             }
         }
-        catch (Exception ex) { Console.Error.WriteLine("Ошибка: " + ex.Message); return 2; }
+        catch (Exception ex) { Console.Error.WriteLine("Error: " + ex.Message); return 2; }
     }
 
     private static void Extract(PakReader pak, string root, Func<string, bool> match)
@@ -72,11 +72,11 @@ internal static class Program
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
                 pak.CopyOut(e, dest);
                 bytes += (long)e.Length;
-                if (++ok % 500 == 0) Console.Write($"\r{ok} файлов, {bytes / (1024 * 1024)} МБ...   ");
+                if (++ok % 500 == 0) Console.Write($"\r{ok} file(s), {bytes / (1024 * 1024)} MB...   ");
             }
             catch (Exception ex) { Console.Error.WriteLine($"\n[err] {e.Path}: {ex.Message}"); bad++; }
         }
-        Console.WriteLine($"\rГотово: {ok} файлов, {bytes / (1024 * 1024)} МБ, ошибок: {bad}\nКуда: {root}");
+        Console.WriteLine($"\rReady: {ok} Files, {bytes / (1024 * 1024)} MB, Errorss: {bad}\nWhere: {root}");
     }
 
     private static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
@@ -100,7 +100,7 @@ internal static class Program
         string full = Path.GetFullPath(Path.Combine(root, Path.Combine(clean.ToArray())));
         string prefix = root.EndsWith(Path.DirectorySeparatorChar) ? root : root + Path.DirectorySeparatorChar;
         if (!full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("выход за целевую папку: " + pakPath);
+            throw new InvalidDataException("exiting from target folder: " + pakPath);
         return full;
     }
 
@@ -120,10 +120,10 @@ internal static class Program
     { int i = Array.IndexOf(a, k); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
 
     private static void Usage() => Console.WriteLine("""
-        STRBunpack probe   <файл.pak> [смещение]   — диагностика (hex-дамп)
-        STRBunpack list    <файл.pak> [-f маска]
-        STRBunpack meta    <файл.pak>
-        STRBunpack extract <файл.pak> [-o папка] [-f маска]
+        STRBunpack probe   <file.pak> [offset]   — diagnostics (hex-dump)
+        STRBunpack list    <file.pak> [-f mask]
+        STRBunpack meta    <file.pak>
+        STRBunpack extract <file.pak> [-o dir] [-f mask]
         """);
 
     public static void HexDump(byte[] d, int start, int len, long baseAbs)
@@ -166,7 +166,7 @@ public sealed class Buf
             else r |= (ulong)(b & 0x7F) << (7 * i);
             if ((b & 0x80) == 0) return r;
         }
-        throw new InvalidDataException("varint > 10 байт");
+        throw new InvalidDataException("varint > 10 byte");
     }
 
     public byte[] ReadBytes(int n)
@@ -178,7 +178,7 @@ public sealed class Buf
     public string ReadLenString(int maxLen = 1 << 20)
     {
         ulong len = ReadVarint();
-        if (len > (ulong)maxLen) throw new InvalidDataException($"длина строки {len} @ {Abs}");
+        if (len > (ulong)maxLen) throw new InvalidDataException($" String length {len} @ {Abs}");
         return Encoding.UTF8.GetString(ReadBytes((int)len));
     }
 
@@ -187,7 +187,7 @@ public sealed class Buf
 
     public object? ReadVariant(int depth = 0)
     {
-        if (depth > 64) throw new InvalidDataException("глубина > 64");
+        if (depth > 64) throw new InvalidDataException("depth > 64");
         int t = ReadByte();
         switch (t)
         {
@@ -205,7 +205,7 @@ public sealed class Buf
                     return l;
                 }
             case 7: return ReadMapBody(depth);
-            default: throw new InvalidDataException($"тип Variant {t} @ {Abs - 1}");
+            default: throw new InvalidDataException($"Variant type {t} @ {Abs - 1}");
         }
     }
 
@@ -220,7 +220,7 @@ public sealed class Buf
             if (Keys == KeyKind.Typed)
             {
                 int t = ReadByte();
-                if (t != 5) throw new InvalidDataException($"ключ не строка (тип {t})");
+                if (t != 5) throw new InvalidDataException($" Key is not a string (type {t})");
                 key = ReadLenString();
             }
             else key = ReadLenString();
@@ -248,18 +248,18 @@ public sealed class PakReader : IDisposable
     {
         _fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.RandomAccess);
         FileSize = _fs.Length;
-        if (FileSize < 32) throw new InvalidDataException("Файл слишком короткий");
+        if (FileSize < 32) throw new InvalidDataException("Very short file");
 
         Span<byte> magic = stackalloc byte[8]; _fs.ReadExactly(magic);
         Magic = Encoding.ASCII.GetString(magic);
         if (!Magic.Equals("SBAsset6", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException($"Не PAK Starbound, сигнатура '{Magic}'");
+            throw new InvalidDataException($"A not PAK Starbound, Signature '{Magic}'");
 
         Span<byte> ptr = stackalloc byte[8]; _fs.ReadExactly(ptr);
         ulong be = BinaryPrimitives.ReadUInt64BigEndian(ptr), le = BinaryPrimitives.ReadUInt64LittleEndian(ptr);
         if (HasIndexAt(be)) { BigEndian = true; IndexOffset = (long)be; }
         else if (HasIndexAt(le)) { BigEndian = false; IndexOffset = (long)le; }
-        else throw new InvalidDataException("По указателю нет маркера INDEX");
+        else throw new InvalidDataException("There no marker on sign INDEX");
 
         _region = new byte[FileSize - IndexOffset];
         _fs.Seek(IndexOffset, SeekOrigin.Begin);
@@ -340,7 +340,7 @@ public sealed class PakReader : IDisposable
                 { Adopt(b, p, list, vk, "scan/no-eof"); return; }
         }
 
-        throw new InvalidDataException("Таблица файлов не найдена. Запусти: STRBunpack probe <файл> — и пришли дамп.");
+        throw new InvalidDataException("File table not found. Run `STRBunpack probe <file>` and send the dump in GH issues :)) ");
     }
 
     private void Adopt(Buf b, int p, List<PakEntry> list, VarintKind vk, string mode)
@@ -361,7 +361,7 @@ public sealed class PakReader : IDisposable
                 }
                 catch { }
             }
-        Metadata = new() { ["_warning"] = "метаданные не разобраны (на распаковку не влияет)" };
+        Metadata = new() { ["_warning"] = "metadata not parsed (does not affect unpacking)" };
     }
 
     private bool TryTable(Buf b, int startPos, bool requireEof, bool requireSlash, out List<PakEntry> list)
@@ -405,18 +405,18 @@ public sealed class PakReader : IDisposable
         while (left > 0)
         {
             int got = _fs.Read(buf, 0, (int)Math.Min(buf.Length, left));
-            if (got <= 0) throw new EndOfStreamException("обрыв данных " + e.Path);
+            if (got <= 0) throw new EndOfStreamException("EOF!!! " + e.Path);
             o.Write(buf, 0, got); left -= got;
         }
     }
 
     public void Probe(long at)
     {
-        Console.WriteLine($"размер: {FileSize:N0} | индекс @ {IndexOffset:N0} ({(BigEndian ? "BE" : "LE")}) | таблица @ {IndexOffset + TableStart:N0} | записей: {Entries.Count}");
-        Console.WriteLine($"диалект: {Dialect}\n");
-        Console.WriteLine("--- INDEX + метаданные (первые 256 байт) ---");
+        Console.WriteLine($"Size: {FileSize:N0} | INDEX @ {IndexOffset:N0} ({(BigEndian ? "BE" : "LE")}) | Table @ {IndexOffset + TableStart:N0} | Entries : {Entries.Count}");
+        Console.WriteLine($"dialect: {Dialect}\n");
+        Console.WriteLine("--- INDEX + Metadata (First 256 bytes) ---");
         Program.HexDump(_region, 0, 256, IndexOffset);
-        Console.WriteLine("\n--- начало таблицы файлов ---");
+        Console.WriteLine("\n--- start file table---");
         Program.HexDump(_region, TableStart, 96, IndexOffset);
         if (at != IndexOffset)
         {
