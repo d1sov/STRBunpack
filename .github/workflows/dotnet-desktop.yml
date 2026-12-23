@@ -1,13 +1,18 @@
-   name: release
-   on: { push: { tags: ['v*'] } }
-   jobs:
-     build:
-       runs-on: windows-latest
-       permissions: { contents: write }
-       steps:
-         - uses: actions/checkout@v4
-         - uses: actions/setup-dotnet@v4
-           with: { dotnet-version: '10.0.x' }
-         - run: dotnet publish STRBunpack/STRBunpack.csproj -c Release -r win-x64 -p:PublishSingleFile=true --self-contained false -o out
-         - uses: softprops/action-gh-release@v2
-           with: { files: out/STRBunpack.exe }
+name: release
+on:
+  push:
+    tags: ['v*']
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet publish STRBunpack/STRBunpack.csproj -c Release -r win-x64 -p:PublishSingleFile=true --self-contained false -o out
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/STRBunpack.exe
